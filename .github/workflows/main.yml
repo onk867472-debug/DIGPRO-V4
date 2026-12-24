@@ -24,24 +24,40 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Check Project Files
+      - name: Locate Application
         run: |
-          test -f index.html
-          test -d supabase
-          echo "Project files OK"
+          echo "Checking project structure..."
+          find . -maxdepth 4 -name index.html \
+            -not -path './.git/*'
+
+          APP_DIR=$(find . -maxdepth 4 -name index.html \
+            -not -path './.git/*' \
+            -printf '%h\n' | head -n 1)
+
+          if [ -z "$APP_DIR" ]; then
+            echo "ERROR: index.html not found"
+            exit 1
+          fi
+
+          echo "APP_DIR=$APP_DIR" >> $GITHUB_ENV
+
+      - name: Prepare Website
+        run: |
+          mkdir -p dist
+          cp -r "$APP_DIR"/. dist/
 
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
 
   deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
-    runs-on: ubuntu-latest
-    needs: build
 
     steps:
       - name: Deploy to GitHub Pages
