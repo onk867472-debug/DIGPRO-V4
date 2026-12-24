@@ -18,40 +18,40 @@ concurrency:
 
 jobs:
   build:
+    name: Validate and Build Application
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Locate Application
+      - name: Check Required Files
         run: |
-          echo "Checking project structure..."
-          find . -maxdepth 4 -name index.html \
-            -not -path './.git/*'
+          set -e
 
-          APP_DIR=$(find . -maxdepth 4 -name index.html \
-            -not -path './.git/*' \
-            -printf '%h\n' | head -n 1)
+          test -f index.html
+          test -f app/index.html
+          test -d app
+          test -d supabase
+          test -d .github/workflows
 
-          if [ -z "$APP_DIR" ]; then
-            echo "ERROR: index.html not found"
-            exit 1
-          fi
+          echo "All required application files found."
 
-          echo "APP_DIR=$APP_DIR" >> $GITHUB_ENV
-
-      - name: Prepare Website
+      - name: Prepare Deployment
         run: |
+          set -e
           mkdir -p dist
-          cp -r "$APP_DIR"/. dist/
+          cp -r index.html app dist/
 
-      - name: Upload Pages Artifact
+          echo "Application prepared successfully."
+
+      - name: Upload GitHub Pages Artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
 
   deploy:
+    name: Deploy Application
     needs: build
     runs-on: ubuntu-latest
 
